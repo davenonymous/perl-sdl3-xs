@@ -4,7 +4,7 @@ package SDL3;
 use v5.36;
 use XSLoader;
 
-our $VERSION = '3.004018';
+our $VERSION = '3.004020';
 
 XSLoader::load('SDL3', $VERSION);
 

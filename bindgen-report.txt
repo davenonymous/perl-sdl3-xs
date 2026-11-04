@@ -1,7 +1,7 @@
 Summary
 =======
 callback      16 bound,     0 skipped
-constant    2194 bound,   180 skipped
+constant    2195 bound,   180 skipped
 function    1068 bound,    10 skipped
 header        56 bound,     3 skipped
 record       167 bound,     0 skipped

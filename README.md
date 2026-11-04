@@ -34,7 +34,7 @@ Low-level Perl XS binding generated from the C headers by
 | `SDL3::API::Guid` | `SDL_guid.h` | 2 | 0 |
 | `SDL3::API::Haptic` | `SDL_haptic.h` | 31 | 25 |
 | `SDL3::API::Hidapi` | `SDL_hidapi.h` | 23 | 6 |
-| `SDL3::API::Hints` | `SDL_hints.h` | 8 | 269 |
+| `SDL3::API::Hints` | `SDL_hints.h` | 8 | 270 |
 | `SDL3::API::Init` | `SDL_init.h` | 10 | 18 |
 | `SDL3::API::Iostream` | `SDL_iostream.h` | 47 | 18 |
 | `SDL3::API::Joystick` | `SDL_joystick.h` | 58 | 31 |
