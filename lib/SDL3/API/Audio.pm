@@ -1553,6 +1553,8 @@ Loading a WAVE file requires `src`, `spec`, `audio_buf` and `audio_len` to be va
 
 Supported formats are RIFF WAVE files with the formats PCM (8, 16, 24, and 32 bits), IEEE Float (32 bits), Microsoft ADPCM and IMA ADPCM (4 bits), and A-law and mu-law (8 bits). Other formats are currently unsupported and cause an error.
 
+This is designed as a convenience function for loading audio from trusted sources. Crashes or other issues with invalid content should not be considered security issues. If you want to load arbitrary audio you should use an audio loading library designed with security in mind.
+
 If this function succeeds, the return value is zero and the pointer to the audio data allocated by the function is written to `audio_buf` and its length in bytes to `audio_len`. The SDL_AudioSpec members `freq`, `channels`, and `format` are set to the values of the audio data in the buffer.
 
 It's necessary to use SDL_free() to free the audio data returned in `audio_buf` when it is no longer used.
@@ -1602,6 +1604,8 @@ Since: This function is available since SDL 3.2.0.
 C: C<< _Bool SDL_LoadWAV(const char * path, SDL_AudioSpec * spec, Uint8 ** audio_buf, Uint32 * audio_len) >>
 
 Loads a WAV from a file path.
+
+This is designed as a convenience function for loading audio from trusted sources. Crashes or other issues with invalid content should not be considered security issues. If you want to load arbitrary audio you should use an audio loading library designed with security in mind.
 
 This is a convenience function that is effectively the same as:
 

@@ -943,6 +943,8 @@ If SDL_WINDOW_VULKAN is specified and there isn't a working Vulkan driver, SDL_C
 
 If SDL_WINDOW_METAL is specified on an OS that does not support Metal, SDL_CreateWindow() will fail.
 
+If SDL_WINDOW_TRANSPARENT is specified, the window contents are composited with the desktop using premultiplied alpha, so the color channels must already be multiplied by alpha. For example, white at 50% opacity is (128, 128, 128, 128), not (255, 255, 255, 128). With SDL_Renderer, clearing to transparent black and drawing with SDL_BLENDMODE_BLEND produces premultiplied output, but colors written with SDL_BLENDMODE_NONE or used with SDL_RenderClear() must be premultiplied by the application.
+
 If you intend to use this window with an SDL_Renderer, you should use SDL_CreateWindowAndRenderer() instead of this function, to avoid window flicker.
 
 On non-Apple devices, SDL requires you to either not link to the Vulkan loader or link to a dynamic library version. This limitation may be removed in a future version of SDL.
@@ -2701,7 +2703,7 @@ There are some quirks to looking up OpenGL functions that require some extra car
 
 - On Windows, function pointers are specific to the current GL context; this means you need to have created a GL context and made it current before calling SDL_GL_GetProcAddress(). If you recreate your context or create a second context, you should assume that any existing function pointers aren't valid to use with it. This is (currently) a Windows-specific limitation, and in practice lots of drivers don't suffer this limitation, but it is still the way the wgl API is documented to work and you should expect crashes if you don't respect it. Store a copy of the function pointers that comes and goes with context lifespan. - On X11, function pointers returned by this function are valid for any context, and can even be looked up before a context is created at all. This means that, for at least some common OpenGL implementations, if you look up a function that doesn't exist, you'll get a non-NULL result that is _NOT_ safe to call. You must always make sure the function is actually available for a given GL context before calling it, by checking for the existence of the appropriate extension with SDL_GL_ExtensionSupported(), or verifying that the version of OpenGL you're using offers the function as core functionality. - Some OpenGL drivers, on all platforms, *will* return NULL if a function isn't supported, but you can't count on this behavior. Check for extensions you use, and if you get a NULL anyway, act as if that extension wasn't available. This is probably a bug in the driver, but you can code defensively for this scenario anyhow. - Just because you're on Linux/Unix, don't assume you'll be using X11. Next-gen display servers are waiting to replace it, and may or may not make the same promises about function pointers. - OpenGL function pointers must be declared `APIENTRY` as in the example code. This will ensure the proper calling convention is followed on platforms where this matters (Win32) thereby avoiding stack corruption.
 
-This function should only be called on the main thread.
+It is safe to call this function from any thread (as long as a unique GL context was made current for that thread).
 
 =over
 
@@ -2723,7 +2725,7 @@ Get an EGL library function by name.
 
 If an EGL library is loaded, this function allows applications to get entry points for EGL functions. This is useful to provide to an EGL API and extension loader.
 
-This function should only be called on the main thread.
+It is safe to call this function from any thread (as long as a unique GL context was made current for that thread).
 
 =over
 
@@ -2759,7 +2761,7 @@ This function operates on the current GL context; you must have created a contex
 
 While it's probably not a massive overhead, this function is not an O(1) operation. Check the extensions you care about after creating the GL context and save that information somewhere instead of calling the function every time you need to know.
 
-This function should only be called on the main thread.
+It is safe to call this function from any thread (as long as a unique GL context was made current for that thread).
 
 =over
 
@@ -2779,7 +2781,9 @@ C: C<< void SDL_GL_ResetAttributes(void) >>
 
 Reset all previously set OpenGL context attributes to their default values.
 
-This function should only be called on the main thread.
+SDL's GL attributes are global state, and while you can use related functions from any thread, you should only use them to prepare a single GL context at a time.
+
+It is safe to call this function from any thread.
 
 Since: This function is available since SDL 3.2.0.
 
@@ -2789,11 +2793,13 @@ Since: This function is available since SDL 3.2.0.
 
 C: C<< _Bool SDL_GL_SetAttribute(SDL_GLAttr attr, int value) >>
 
-Set an OpenGL window attribute before window creation.
+Set an OpenGL window attribute before context creation.
 
-This function sets the OpenGL attribute `attr` to `value`. The requested attributes should be set before creating an OpenGL window. You should use SDL_GL_GetAttribute() to check the values after creating the OpenGL context, since the values obtained can differ from the requested ones.
+This function sets the OpenGL attribute `attr` to `value`. The requested attributes should be set before creating an OpenGL context. You should use SDL_GL_GetAttribute() to check the values after creating the OpenGL context, since the values obtained can differ from the requested ones.
 
-This function should only be called on the main thread.
+SDL's GL attributes are global state, and while you can use related functions from any thread, you should only use them to prepare a single GL context at a time.
+
+It is safe to call this function from any thread.
 
 =over
 
@@ -2815,11 +2821,13 @@ C: C<< _Bool SDL_GL_GetAttribute(SDL_GLAttr attr, int * value) >>
 
 Get the actual value for an attribute from the current context.
 
-This function should only be called on the main thread.
+SDL's GL attributes are global state, and while you can use related functions from any thread, you should only use them to prepare a single GL context at a time.
+
+It is safe to call this function from any thread.
 
 =over
 
-=item attr - integer. an SDL_GLAttr enum value specifying the OpenGL attribute to get.
+=item attr - integer. the OpenGL attribute to query.
 
 =item value - reference to a scalar holding integer, pointer object or undef. a pointer filled in with the current value of `attr`.
 
@@ -2863,11 +2871,15 @@ Since: This function is available since SDL 3.2.0.
 
 C: C<< _Bool SDL_GL_MakeCurrent(SDL_Window * window, SDL_GLContext context) >>
 
-Set up an OpenGL context for rendering into an OpenGL window.
+Set the currently-active OpenGL context.
+
+This function makes a GL context "current," in all the ways that term implies in OpenGL.
+
+This is a per-thread state that specifies what context future calls into OpenGL will operate on. Beyond context creation work, you must have a current context for the thread before attempting to use OpenGL in any way.
 
 The context must have been created with a compatible window.
 
-This function should only be called on the main thread.
+It is safe to call this function from any thread (as long as a unique GL context was created for that thread).
 
 =over
 
@@ -2889,7 +2901,7 @@ C: C<< SDL_Window * SDL_GL_GetCurrentWindow(void) >>
 
 Get the currently active OpenGL window.
 
-This function should only be called on the main thread.
+It is safe to call this function from any thread.
 
 Returns SDL3::Window object or undef: the currently active OpenGL window on success or NULL on failure; call SDL_GetError() for more information.
 
@@ -2903,7 +2915,7 @@ C: C<< SDL_GLContext SDL_GL_GetCurrentContext(void) >>
 
 Get the currently active OpenGL context.
 
-This function should only be called on the main thread.
+It is safe to call this function from any thread.
 
 Returns SDL3::GLContextState object or undef: the currently active OpenGL context or NULL on failure; call SDL_GetError() for more information.
 
@@ -2917,7 +2929,7 @@ C: C<< SDL_EGLDisplay SDL_EGL_GetCurrentDisplay(void) >>
 
 Get the currently active EGL display.
 
-This function should only be called on the main thread.
+It is safe to call this function from any thread.
 
 Returns SDL3::Pointer, object, string buffer or undef: the currently active EGL display or NULL on failure; call SDL_GetError() for more information.
 
@@ -2931,7 +2943,7 @@ C: C<< SDL_EGLConfig SDL_EGL_GetCurrentConfig(void) >>
 
 Get the currently active EGL config.
 
-This function should only be called on the main thread.
+It is safe to call this function from any thread.
 
 Returns SDL3::Pointer, object, string buffer or undef: the currently active EGL config or NULL on failure; call SDL_GetError() for more information.
 
@@ -2945,7 +2957,9 @@ C: C<< SDL_EGLSurface SDL_EGL_GetWindowSurface(SDL_Window * window) >>
 
 Get the EGL surface associated with the window.
 
-This function should only be called on the main thread.
+This operates on the current GL context for the calling thread.
+
+It is safe to call this function from any thread.
 
 =over
 
@@ -2971,7 +2985,7 @@ Adaptive vsync is implemented for some glX drivers with GLX_EXT_swap_control_tea
 
 Read more on the Khronos wiki: https://www.khronos.org/opengl/wiki/Swap_Interval#Adaptive_Vsync
 
-This function should only be called on the main thread.
+It is safe to call this function from any thread (as long as a unique GL context was made current for that thread).
 
 =over
 
@@ -2993,7 +3007,7 @@ Get the swap interval for the current OpenGL context.
 
 If the system can't determine the swap interval, or there isn't a valid current context, this function will set *interval to 0 as a safe default.
 
-This function should only be called on the main thread.
+It is safe to call this function from any thread (as long as a unique GL context was made current for that thread).
 
 =over
 
@@ -3037,7 +3051,7 @@ C: C<< _Bool SDL_GL_DestroyContext(SDL_GLContext context) >>
 
 Delete an OpenGL context.
 
-This function should only be called on the main thread.
+It is safe to call this function from any thread.
 
 =over
 
